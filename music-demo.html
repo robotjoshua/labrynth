@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAB•RYNTH music</title>
+<style>
+  :root { --bg: #fff; --fg: #000; --mid: #6b6b6b; --line: #cfcfcf; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --fg: #fff; --mid: #9a9a9a; --line: #333; }
+  }
+  html, body, * { scrollbar-width: none; -ms-overflow-style: none; box-sizing: border-box; }
+  *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 40px 16px 56px; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .cap { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mid); }
+  .now { margin: 28px 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .now b { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700;
+           background: var(--fg); color: var(--bg); padding: 3px 8px; }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--fg); }
+  li { border-bottom: 1px solid var(--line); }
+  button {
+    font: inherit; color: var(--fg); background: var(--bg); border: 0; cursor: pointer;
+    display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: baseline;
+    width: 100%; text-align: left; padding: 16px 10px;
+  }
+  button .n { font-weight: 700; }
+  button .o { display: block; font-weight: 400; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mid); }
+  button[aria-pressed="true"] .o { color: var(--bg); }
+  button .d { color: var(--mid); font-size: 14px; }
+  button .s { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mid); }
+  button:hover .n { text-decoration: underline; text-underline-offset: 4px; }
+  button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+  button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  button[aria-pressed="true"] .d, button[aria-pressed="true"] .s { color: var(--bg); }
+  .bar { display: flex; gap: 20px; align-items: center; margin-top: 24px; flex-wrap: wrap; }
+  #next[hidden] { display: none; }
+  #next:hover { background: var(--fg); color: var(--bg); }
+  #stop, #pulse, #next {
+    display: inline-block; width: 120px; text-align: center; padding: 10px 0;
+    border: 1px solid var(--fg); font-weight: 700;
+    transition: background-color .25s ease, color .25s ease;
+  }
+  #stop:hover { background: var(--fg); color: var(--bg); }
+  #pulse { width: 150px; }
+  label { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 220px; }
+  input[type=range] { flex: 1; accent-color: var(--fg); min-width: 0; }
+  #volv { width: 3ch; text-align: right; }
+  @media (max-width: 480px) {
+    button { grid-template-columns: 72px 1fr; }
+    button .s { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>LAB•RYNTH music</h1>
+  <div class="cap">Twenty tracks and six loops, synthesised in the browser</div>
+
+  <div class="now"><span class="cap">Now playing</span><b id="now">Nothing</b></div>
+  <ul id="loops"></ul>
+
+  <div class="bar">
+    <button id="stop" type="button">Stop</button>
+    <button id="next" type="button" hidden title="Mix into the next track now, as the mix does at a track's end">Mix next</button>
+    <button id="pulse" type="button" aria-pressed="true" title="The bells, as in a run: heard while you move, gone when you stand still">Pulse: moving</button>
+    <label><span class="cap">Volume</span>
+      <input id="vol" type="range" min="0" max="100" value="50">
+      <span id="volv">50</span>
+    </label>
+  </div>
+</main>
+
+<script src="music.js"></script>
+<script src="passages/tongue.js"></script>
+<script>
+(function () {
+  var NOTES = {
+    endless:   ['Endless. lantern, undertow, horizon and mirror in a shuffled order, each mixed into the next.', 'mix'],
+    threshold: ['Title screen. D major, slow. Piano, strings and one voice.', '128 s'],
+    lantern:   ['A level. F major, broken chords, a music box, then a voice. Bells in quavers, 3-3-2, echoing.', '102 s'],
+    undertow:  ['Larger, harder levels. D minor over a pulse, held back. Bells on the heartbeat, echoing.', '115 s'],
+    horizon:   ['Infinity and Story. E major, the piano left to ring, a chant. Small bells, every other beat, echoing.', '96 s'],
+    mirror:    ['Mirror world. A waltz; the second half is the first upside down. Bells in three, echoing.', '115 s'],
+    cistern:   ['New, not placed. Water in a deep place. G minor, slow; the music box falls in pairs, then a low voice.', '141 s'],
+    stairwell: ['New, not placed. A dorian. The bass climbs a step a chord and the box comes down; then it all turns round.', '109 s'],
+    clockwork: ['New, not placed. The machines. B minor; a figure of five against bars of four, long sung notes across it.', '112 s'],
+    vellum:    ['New, not placed. The Reader. The voice reads a line, the music box says it back a step lower.', '128 s'],
+    causeway:  ['New, not placed. A long walk. C major; the bass is the tread, the tune one arch up and down.', '100 s'],
+    hollow:    ['New, not placed. The ghost. F sharp minor, no figure; a low hummed line that slides, single notes.', '115 s'],
+    lodestar:  ['New, not placed. A major, in six. One note of the music box never moves; every chord goes under it.', '81 s'],
+    ember:     ['New, not placed. E minor, in five (three and two). The box answers on the two, then the voice.', '98 s'],
+    retrace:   ['New, not placed. B flat. The second half is the first half backwards, sung.', '122 s'],
+    keystone:  ['New, not placed. C minor into E flat. A hymn in four parts, a chord every four beats.', '128 s'],
+    paean:     ['Ancient, not placed. Greece: the Dorian harmonia in Pythagorean tuning, the cretic metre (long short long, five to the bar).', '72 s'],
+    libation:  ['Ancient, not placed. Greece: the enharmonic genus with its quarter tones (Archytas), in spondees, two longs. Very slow.', '106 s'],
+    ugarit:    ['Ancient, not placed. Mesopotamia: the lyre tuned by fifths, played as pairs of strings; then a voice. Bars of seven (chosen).', '101 s'],
+    silk:      ['Ancient, not placed. China: the five notes made by fifths, on yu; single plucked notes, slides and harmonics. No metre.', '96 s'],
+    menu:   ['Earlier title loop. Slow open chords, a few bell notes.', '48 s'],
+    wander: ['Earlier level loop. A soft pulse at walking pace.', '64 s'],
+    deep:   ['Earlier loop for harder levels. Darker, a little tense.', '64 s'],
+    still:  ['Music set to Quiet. A drone and the occasional note.', '72 s'],
+    span:   ['Journey, Accessible. Six chords and a plucked figure.', '72 s'],
+    warren: ['Journey, Labyrinth. Seven notes going round over a drone.', '76 s']
+  };
+  var list = document.getElementById('loops');
+  var now = document.getElementById('now');
+  var vol = document.getElementById('vol');
+  var volv = document.getElementById('volv');
+  var names = CMSMusic.list(), buttons = {}, i;
+  // the mixes, then the tracks (the six, TEN MORE, ANCIENT), then the loops
+  names = (CMSMusic.mixes ? CMSMusic.mixes() : []).concat(names.slice(6), names.slice(0, 6));
+  var nx = document.getElementById('next');
+
+  function show() {
+    var p = CMSMusic.playing(), tr = CMSMusic.track ? CMSMusic.track() : p, k;
+    now.textContent = !p ? 'Nothing' : (tr && tr !== p ? p + ' · ' + tr : p) + (typeof TONGUE !== 'undefined' ? ' · ' + old(tr || p) : '');
+    for (k in buttons) buttons[k].setAttribute('aria-pressed', k === p ? 'true' : 'false');
+    nx.hidden = !(p && CMSMusic.mixes && CMSMusic.mixes().indexOf(p) >= 0);
+  }
+
+  function old(name) { return name.split('_').map(function (w) { return w.length > 1 ? TONGUE.word(w) : w; }).join(' '); }
+
+  function add(name) {
+    var li = document.createElement('li'), b = document.createElement('button');
+    var info = NOTES[name] || ['', ''];
+    var n = document.createElement('span'), d = document.createElement('span'), s = document.createElement('span');
+    b.type = 'button';
+    n.className = 'n'; n.textContent = name;
+    /* each song's name in the old tongue (owner, 2026-11-25: "give all our song titles a name in the old tounge"): the
+       tongue's own word for the title (TONGUE.word), so the Reader and her voice would say it the same way */
+    if (typeof TONGUE !== 'undefined') { var o = document.createElement('span'); o.className = 'o'; o.textContent = old(name); n.appendChild(o); }
+    d.className = 'd'; d.textContent = info[0];
+    s.className = 's'; s.textContent = info[1];
+    b.appendChild(n); b.appendChild(d); b.appendChild(s);
+    b.onclick = function () { CMSMusic.play(name); show(); };
+    li.appendChild(b); list.appendChild(li);
+    buttons[name] = b;
+  }
+
+  for (i = 0; i < names.length; i++) add(names[i]);
+  document.getElementById('stop').onclick = function () { CMSMusic.stop(); show(); };
+  nx.onclick = function () { if (CMSMusic.next) CMSMusic.next(); };
+  // the pulse layer (lantern, undertow, mirror, horizon): on as while you move, off as when you stand
+  // still, with the game's own fades (GM_PULSE: up over 0.8 s, down over 3 s)
+  var pb = document.getElementById('pulse'), pOn = true;
+  pb.onclick = function () {
+    pOn = !pOn;
+    CMSMusic.pulse(pOn ? 1 : 0, pOn ? 0.8 : 3);
+    pb.setAttribute('aria-pressed', pOn ? 'true' : 'false');
+    pb.textContent = pOn ? 'Pulse: moving' : 'Pulse: still';
+  };
+  vol.oninput = function () { volv.textContent = vol.value; CMSMusic.setVolume(vol.value / 100); };
+  CMSMusic.setVolume(vol.value / 100);
+  show();
+  setInterval(show, 500);
+})();
+</script>
+</body>
+</html>

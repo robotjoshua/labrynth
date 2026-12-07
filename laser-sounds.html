@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAB•RYNTH laser sounds</title>
+<script>try{var th=localStorage.getItem('cms1.sounddemo.theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<style>
+  /* THE LASER'S SOUND, TO HEAR AND PICK (2026-11-24; owner, of the Reader's laser: "lazer nois iss absolutely broken";
+     asked what it should sound like: "Let me hear options"). Every sound here is made by laser.js, the file the game
+     plays its laser from, through a copy of the game's master bus (+12 dB, the limiter) and its room, over the game's
+     own music (music.js). "Use in the game" saves the pick (cms1.gm.lzsnd); the game reads it on the next press. */
+  :root { --bg: #fff; --fg: #000; --mid: #6b6b6b; --line: #d4d4d4; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #000; --fg: #fff; --mid: #9a9a9a; --line: #333; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #000; --fg: #fff; --mid: #9a9a9a; --line: #333; color-scheme: dark; }
+  html, body, * { scrollbar-width: none; -ms-overflow-style: none; box-sizing: border-box; }
+  *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg);
+    font: 16px/1.45 "Archivo", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 560px; margin: 0 auto; padding: 32px 16px 56px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h1 { font-size: 26px; font-weight: 800; font-stretch: 112%; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; margin: 32px 0 10px;
+       display: inline-block; background: var(--fg); color: var(--bg); padding: 3px 8px; }
+  .cap { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mid); }
+  p.note { color: var(--mid); font-size: 14px; margin: 4px 0 14px; max-width: 46ch; }
+  button, select { font: inherit; color: var(--fg); background: var(--bg); border: 0; cursor: pointer; }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+  #theme, .small { padding: 6px 10px; border: 1px solid var(--fg); font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; font-weight: 700; transition: background .15s, color .15s; white-space: nowrap; }
+  .small:hover, #theme:hover { background: var(--fg); color: var(--bg); }
+  .small[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  .row { display: grid; grid-template-columns: 72px 1fr 52px; gap: 12px; align-items: center; padding: 10px 0;
+         border-bottom: 1px solid var(--line); }
+  .row output { text-align: right; font-weight: 700; }
+  input[type=range] { width: 100%; accent-color: var(--fg); }
+  select { border: 1px solid var(--fg); padding: 8px 10px; width: 100%; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+  /* the sounds */
+  .list { border-top: 1px solid var(--fg); }
+  .snd { display: grid; grid-template-columns: 1fr; align-items: stretch; border-bottom: 1px solid var(--line);
+         position: relative; }
+  .snd::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--fg);
+         transition: width .15s; }
+  .snd.sel::before { width: 4px; }
+  .hold { text-align: left; padding: 14px 12px 14px 16px; display: grid; grid-template-columns: 28px 1fr; column-gap: 8px;
+          row-gap: 2px; transition: background .12s, color .12s; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .hold .k { grid-row: 1 / 3; font-weight: 800; font-size: 20px; line-height: 1.2; }
+  .hold .n { font-weight: 700; }
+  .hold .n i { font-style: normal; font-weight: 700; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+          color: var(--mid); margin-left: 8px; transition: color .12s; }
+  .hold .d { color: var(--mid); font-size: 13px; transition: color .12s; }
+  .hold:hover .n { text-decoration: underline; text-underline-offset: 4px; }
+  .snd.on .hold { background: var(--fg); color: var(--bg); }
+  .snd.on .hold .d, .snd.on .hold .n i { color: var(--bg); }
+  .snd.on::before { background: var(--bg); }
+  .use { justify-self: start; margin: 0 0 14px 52px; }
+  .howto { margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--mid); }
+  .howto li { padding: 6px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 96px 1fr; gap: 10px; }
+  .howto b { color: var(--fg); font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; align-self: center; }
+  #say { min-height: 1.45em; font-size: 14px; margin: 14px 0 0; transition: opacity .2s; }
+
+  @media (min-width: 900px) {
+    main { max-width: 1040px; display: grid; grid-template-columns: 340px 1fr; column-gap: 56px; align-items: start; }
+    header { grid-column: 1 / -1; margin-bottom: 8px; }
+    .side { position: sticky; top: 24px; }
+    .acts .small { min-width: 132px; text-align: center; }
+    .snd { grid-template-columns: 1fr auto; }
+    .use { justify-self: auto; align-self: center; margin: 0 0 0 10px; min-width: 132px; text-align: center; }
+    .hold { padding: 18px 16px 18px 20px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="cap">LAB•RYNTH</div><h1>The laser's sound</h1></div>
+    <button id="theme" type="button">Dark</button>
+  </header>
+
+  <section class="side">
+    <p class="note">Seven sounds for the pyramid's beam, all at one loudness. Hold one to hear it; let go and it goes out. Start the music first to hear it as it would sit in a run.</p>
+    <h2>Under it</h2>
+    <div class="row"><span class="cap">Track</span><select id="trk" aria-label="Track"></select><span></span></div>
+    <div class="row"><span class="cap">Music</span><input id="mus" type="range" min="0" max="100" step="1" value="50" aria-label="Music volume"><output id="musv"></output></div>
+    <div class="row"><span class="cap">Sound</span><input id="vol" type="range" min="0" max="100" step="1" value="60" aria-label="Sound volume"><output id="volv"></output></div>
+    <div class="acts">
+      <button id="play" class="small" type="button" aria-pressed="false">Play music</button>
+      <button id="all" class="small" type="button" aria-pressed="false">Hear all seven</button>
+    </div>
+    <h2>How</h2>
+    <ul class="howto">
+      <li><b>Mouse</b><span>press and hold a sound</span></li>
+      <li><b>Keys</b><span>hold 1 to 7</span></li>
+      <li><b>Controller</b><span>RT holds the marked one, d-pad up and down moves the mark, A uses it in the game</span></li>
+    </ul>
+    <p id="say" role="status" aria-live="polite"></p>
+  </section>
+
+  <section>
+    <h2>The sounds</h2>
+    <div class="list" id="list"></div>
+    <p class="note" style="margin-top:14px">"Use in the game" is heard on the next press of RT, with no reload, when the game is open from the same place as this page. The ones marked "has a pitch" keep a note of their own; none of them follows the music.</p>
+  </section>
+</main>
+<script src="music.js"></script>
+<script src="laser.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, KEY = 'cms1.gm.lzsnd', K = CMSLaser.kinds;
+  function themeLabel() { var d = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); $('theme').textContent = d === 'dark' ? 'Light' : 'Dark'; return d; }
+  $('theme').onclick = function () { var d = themeLabel() === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('cms1.sounddemo.theme', d); } catch (e) {} themeLabel(); };
+  themeLabel();
+
+  /* the context, the game's master bus (index.html sndOut, GM_MIX: +12 dB, a limiter one under -4.5 dBFS) and its room
+     (sndRoom: the music's own hall, its treble cut, at half; the laser sends .06 of itself into it, GM_LZ.weld.room) */
+  var c = null, bus = null, room = null;
+  function ctx() {
+    if (c) { if (c.state === 'suspended') c.resume(); return c; }
+    c = new (window.AudioContext || window.webkitAudioContext)();
+    var g = c.createGain(), lim = c.createDynamicsCompressor();
+    g.gain.value = Math.pow(10, 12 / 20);
+    lim.threshold.value = -5.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.2;
+    g.connect(lim); lim.connect(c.destination); bus = g;
+    CMSMusic.use(c, bus); CMSMusic.setVolume($('mus').value / 100);
+    try { var cv = c.createConvolver(), sh = c.createBiquadFilter(), w = c.createGain(); cv.buffer = CMSMusic.room(c); sh.type = 'highshelf'; sh.frequency.value = 1600; sh.gain.value = -8; w.gain.value = 0.5; cv.connect(sh); sh.connect(w); w.connect(bus); room = cv; } catch (e) { room = null; }
+    return c;
+  }
+
+  /* the list */
+  var saved = null, sel = 0, cur = null, curI = -1, rows = [];
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  function say(t) { $('say').textContent = t || ''; }
+  function paint() {
+    rows.forEach(function (r, i) {
+      r.el.classList.toggle('sel', i === sel); r.el.classList.toggle('on', i === curI);
+      var mine = (saved || CMSLaser.def) === K[i].id; r.use.setAttribute('aria-pressed', mine ? 'true' : 'false'); r.use.textContent = mine ? 'In the game' : 'Use in the game';
+    });
+  }
+  function start(i) {
+    if (curI === i) return; stop(); ctx(); sel = i; curI = i;
+    try { cur = CMSLaser.start(c, bus, K[i].id, $('vol').value / 100, room ? { node: room, share: 0.06 } : null); } catch (e) { cur = null; curI = -1; say('That one failed to start: ' + e.message); }
+    paint();
+  }
+  function stop() { if (cur) { try { cur.stop(); } catch (e) {} } cur = null; curI = -1; paint(); }
+  function use(i) {
+    saved = K[i].id; var ok = true; try { localStorage.setItem(KEY, saved); ok = localStorage.getItem(KEY) === saved; } catch (e) { ok = false; }
+    sel = i; paint(); say(ok ? K[i].name + ' is the laser in the game now.' : 'Could not save the pick here. Tell Claude: ' + K[i].name + '.');
+  }
+  K.forEach(function (k, i) {
+    var el = document.createElement('div'), hold = document.createElement('button'), u = document.createElement('button');
+    el.className = 'snd'; hold.className = 'hold'; hold.type = 'button'; u.className = 'small use'; u.type = 'button';
+    hold.innerHTML = '<span class="k"></span><span class="n"></span><span class="d"></span>';
+    hold.children[0].textContent = i + 1; hold.children[1].textContent = k.name; hold.children[2].textContent = k.note;
+    var tag = document.createElement('i'); tag.textContent = k.pitched ? 'has a pitch' : 'no pitch'; hold.children[1].appendChild(tag);
+    hold.setAttribute('aria-label', 'Hold to hear ' + k.name);
+    hold.addEventListener('pointerdown', function (e) { e.preventDefault(); allOff(); try { hold.setPointerCapture(e.pointerId); } catch (_) {} start(i); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { hold.addEventListener(n, function () { if (curI === i && !keyHeld) stop(); }); });
+    hold.addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); allOff(); keyHeld = 'btn'; start(i); } });
+    hold.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') { keyHeld = null; stop(); } });
+    hold.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    u.addEventListener('click', function () { use(i); });
+    el.appendChild(hold); el.appendChild(u); $('list').appendChild(el); rows.push({ el: el, hold: hold, use: u });
+  });
+
+  /* keys 1 to 7, held */
+  var keyHeld = null;
+  window.addEventListener('keydown', function (e) { var n = +e.key; if (e.repeat || !(n >= 1 && n <= K.length) || e.target.tagName === 'SELECT') return; allOff(); keyHeld = e.key; start(n - 1); });
+  window.addEventListener('keyup', function (e) { if (keyHeld === e.key) { keyHeld = null; stop(); } });
+  window.addEventListener('blur', function () { keyHeld = null; allOff(); stop(); });
+
+  /* hear all seven: two seconds each, a breath between */
+  var allT = null;
+  function allOff() { if (allT) { clearTimeout(allT); allT = null; $('all').setAttribute('aria-pressed', 'false'); $('all').textContent = 'Hear all seven'; say(''); stop(); } }
+  $('all').onclick = function () {
+    if (allT) { allOff(); return; }
+    $('all').setAttribute('aria-pressed', 'true'); $('all').textContent = 'Stop';
+    var i = 0; (function next() { if (i >= K.length) { allOff(); return; } start(i); say((i + 1) + '  ' + K[i].name); allT = setTimeout(function () { stop(); i++; allT = setTimeout(next, 500); }, 2000); })();
+  };
+
+  /* the music */
+  CMSMusic.list().forEach(function (n) { var o = document.createElement('option'); o.value = o.textContent = n; $('trk').appendChild(o); });
+  if (CMSMusic.list().indexOf('lantern') >= 0) $('trk').value = 'lantern';
+  function setPlay(on) { $('play').setAttribute('aria-pressed', on ? 'true' : 'false'); $('play').textContent = on ? 'Stop music' : 'Play music'; }
+  $('play').onclick = function () { ctx(); if (CMSMusic.playing()) { CMSMusic.stop({ fade: 0.6 }); setPlay(false); } else { CMSMusic.play($('trk').value); setPlay(true); } };
+  $('trk').onchange = function () { if (CMSMusic.playing()) CMSMusic.play($('trk').value); };
+  function shows() { $('musv').textContent = $('mus').value; $('volv').textContent = $('vol').value; }
+  $('mus').addEventListener('input', function () { shows(); if (c) CMSMusic.setVolume($('mus').value / 100); });
+  $('vol').addEventListener('input', shows); shows();
+
+  /* every frame: the sound's own clockwork, and the controller (RT holds the marked one, d-pad moves the mark, A uses it) */
+  var prev = [], padOn = false;
+  (function frame() {
+    requestAnimationFrame(frame);
+    if (cur) { try { cur.tick(); } catch (e) {} }
+    var a = null, g = null, i; try { a = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { a = []; }
+    for (i = 0; a && i < a.length; i++) if (a[i] && a[i].connected && a[i].buttons && a[i].buttons.length > 13) { g = a[i]; break; }
+    if (!g) return;
+    var b = g.buttons.map(function (q) { return !!q && (q.pressed || q.value > 0.4); }), hit = function (n) { return b[n] && !prev[n]; };
+    if (hit(12) || hit(4)) { sel = (sel + K.length - 1) % K.length; if (padOn) start(sel); paint(); }
+    if (hit(13) || hit(5)) { sel = (sel + 1) % K.length; if (padOn) start(sel); paint(); }
+    if (hit(0)) use(sel);
+    if (b[7] && !padOn) { allOff(); padOn = true; start(sel); } else if (!b[7] && padOn) { padOn = false; stop(); }
+    prev = b;
+  })();
+  paint();
+})();
+</script>
+</body>
+</html>
